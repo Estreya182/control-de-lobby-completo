@@ -1,0 +1,79 @@
+local entrada1 = game.Workspace.hobi1
+local entrada2 = game.Workspace.hobi2
+
+local destino1 = game.Workspace.arena1
+local destino2 = game.Workspace.arena2
+
+-- Variables para guardar a los jugadores que están esperando
+local jugador1 = nil
+local jugador2 = nil
+local conteoIniciado = false
+
+-- Creamos el letrero para los mensajes
+local cartel = Instance.new("Message")
+cartel.Parent = game.Workspace
+cartel.Text = "Lobby libre. Esperando jugadores..."
+
+local function iniciarCombate()
+	conteoIniciado = true
+
+	-- El conteo de 3 segundos
+	cartel.Text = "¡Jugadores listos! La partida inicia en 3..."
+	task.wait(1)
+	cartel.Text = "2..."
+	task.wait(1)
+	cartel.Text = "1..."
+	task.wait(1)
+	cartel.Text = "¡A LUCHAR!"
+
+	-- Teletransportamos a ambos jugadores al mismo tiempo
+	if jugador1 and jugador1.Character and jugador1.Character:FindFirstChild("HumanoidRootPart") then
+		jugador1.Character.HumanoidRootPart.CFrame = destino1.CFrame + Vector3.new(0, 10, 0)
+	end
+
+	if jugador2 and jugador2.Character and jugador2.Character:FindFirstChild("HumanoidRootPart") then
+		jugador2.Character.HumanoidRootPart.CFrame = destino2.CFrame + Vector3.new(0, 10, 0)
+	end
+
+	task.wait(2)
+	cartel.Text = "Lobby libre. Esperando jugadores..."
+
+	-- Vaciamos los portales para la siguiente ronda
+	jugador1 = nil
+	jugador2 = nil
+	conteoIniciado = false
+end
+
+-- ¿Qué pasa cuando tocan el portal hobi1?
+entrada1.Touched:Connect(function(hit)
+	if conteoIniciado then return end -- Si ya están contando, nadie más puede entrar
+
+	local player = game.Players:GetPlayerFromCharacter(hit.Parent)
+
+	-- Verificamos que sea un jugador real y que no sea el mismo que ya está en el otro portal
+	if player and player ~= jugador2 then
+		jugador1 = player
+		cartel.Text = player.Name .. " está listo en el portal 1. Falta jugador 2."
+
+		-- Si también hay un jugador 2, ¡iniciamos!
+		if jugador2 then
+			iniciarCombate()
+		end
+	end
+end)
+
+-- ¿Qué pasa cuando tocan el portal hobi2?
+entrada2.Touched:Connect(function(hit)
+	if conteoIniciado then return end
+
+	local player = game.Players:GetPlayerFromCharacter(hit.Parent)
+
+	if player and player ~= jugador1 then
+		jugador2 = player
+		cartel.Text = player.Name .. " está listo en el portal 2. Falta jugador 1."
+
+		if jugador1 then
+			iniciarCombate()
+		end
+	end
+end)
